@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giải mã ô chữ GenZ</title>
+    <style>
+        :root {
+            --neon-blue: #00f2ff;
+            --neon-pink: #ff00e0;
+            --bg-color: #000b1e;
+            --box-bg: #1a2a4a;
+            --yellow-key: #ffd700;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle, #001529, #000);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-top: 20px;
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        h1 { font-size: 2.5rem; margin-bottom: 5px; color: var(--neon-blue); }
+        h2 { font-size: 1.2rem; font-weight: normal; margin-top: 0; }
+
+        .game-container {
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            transition: transform 0.3s;
+        }
+
+        /* Zigzag effect */
+        .row:nth-child(odd) { padding-left: 20px; }
+        .row:nth-child(even) { padding-left: 80px; }
+
+        .btn-q {
+            width: 80px;
+            height: 50px;
+            background: var(--neon-pink);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 4px 4px 0px #800070;
+            margin-right: 15px;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .btn-q:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0px #800070; }
+
+        .letter-container { display: flex; gap: 5px; }
+
+        .cell {
+            width: 45px;
+            height: 45px;
+            background: var(--box-bg);
+            border: 2px solid var(--neon-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-radius: 4px;
+            box-shadow: inset 0 0 10px rgba(0,242,255,0.2), 3px 3px 5px rgba(0,0,0,0.5);
+            transition: all 0.5s;
+        }
+
+        .cell.keyword {
+            background: var(--yellow-key);
+            border-color: #ffaa00;
+            color: #000;
+        }
+
+        /* Modal styling */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: #1a2a4a;
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid var(--neon-blue);
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 0 30px var(--neon-blue);
+        }
+
+        input[type="text"] {
+            width: 80%;
+            padding: 10px;
+            margin: 20px 0;
+            border-radius: 5px;
+            border: none;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+
+        .btn-confirm {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            font-size: 1.2rem;
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #1e7e34;
+        }
+
+        /* Keyword section bottom right */
+        .footer-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            text-align: right;
+        }
+
+        .btn-guess {
+            background: #ff8c00;
+            color: #0000ff;
+            font-weight: bold;
+            padding: 15px 25px;
+            border: 3px solid #ff4500;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            box-shadow: 4px 4px 0px #b26200;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .hint {
+            font-style: italic;
+            color: #ccc;
+            font-size: 0.9rem;
+            background: rgba(0,0,0,0.5);
+            padding: 5px;
+        }
+
+        /* Confetti canvas */
+        #confetti {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 2000;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Trò chơi Giải mã ô chữ GenZ</h1>
+    <h2>🧪 Trợ lí giảng dạy của Thầy Lê Nguyễn Cường 🧪</h2>
+</header>
+
+<div class="game-container" id="puzzle-grid">
+    <!-- Rows will be generated by JS -->
+</div>
+
+<div class="footer-controls">
+    <button class="btn-guess" onclick="openKeywordModal()">ĐOÁN TỪ KHÓA</button>
+    <div class="hint">Gợi ý: Từ khóa là một loại hydrocarbon không no.</div>
+</div>
+
+<div class="modal" id="q-modal">
+    <div class="modal-content">
+        <h3 id="modal-q-label">Câu x</h3>
+        <p id="modal-q-text">Nội dung câu hỏi...</p>
+        <input type="text" id="answer-input" placeholder="Nhập đáp án (không dấu)..." autocomplete="off">
+        <br>
+        <button class="btn-confirm" onclick="submitAnswer()">XÁC NHẬN</button>
+    </div>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+    const questions = [
+        { id: 1, q: "Một alkane trong phân tử có 6 nguyên tử H. Tên gọi của alkane đó là gì?", a: "ethane", keyIdx: 3 },
+        { id: 2, q: "Alkane ở thể khí có 3 nguyên tử carbon có tên gọi là gì?", a: "propane", keyIdx: 5 },
+        { id: 3, q: "Nhánh CH₃– có tên thay thế là gì?", a: "methyl", keyIdx: 5 },
+        { id: 4, q: "Thành phần chính của khí thiên nhiên là gì?", a: "methane", keyIdx: 6 },
+        { id: 5, q: "Phản ứng hóa học của alkane sau đây: C₅H₁₂ đun nóng tạo ra CH₄ và C₄H₈. Tên gọi là gì?", a: "cracking", keyIdx: 4 },
+        { id: 6, q: "Chất khí được dùng làm nhiên liệu cho đèn xì để hàn cắt kim loại là khí gì?", a: "acetylene", keyIdx: 4 }
+    ];
+
+    // Note: To form "ALKYNE" with these answers:
+    // Q1 (ethane) -> A (idx 3)
+    // Q3 (methyl) -> L (idx 5)
+    // Q5 (cracking) -> K (idx 4)
+    // Q6 (acetylene) -> Y (idx 4)
+    // Q2 (propane) -> N (idx 5)
+    // Q4 (methane) -> E (idx 6)
+    
+    let currentQuestionIndex = null;
+    let solvedQuestions = new Set();
+    const synth = window.speechSynthesis;
+
+    // Audio context for "te te" sound
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTeTe() {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.5);
+    }
+
+    function initGame() {
+        const grid = document.getElementById('puzzle-grid');
+        // Shuffle display order
+        const shuffled = [...questions].sort(() => Math.random() - 0.5);
+        
+        shuffled.forEach((q, visualIdx) => {
+            const row = document.createElement('div');
+            row.className = 'row';
+            row.id = `row-${q.id}`;
+            
+            const btn = document.createElement('button');
+            btn.className = 'btn-q';
+            btn.innerText = `Câu ${q.id}`;
+            btn.onclick = () => openModal(q.id);
+            
+            const lettersDiv = document.createElement('div');
+            lettersDiv.className = 'letter-container';
+            
+            for (let i = 0; i < q.a.length; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                if (i === q.keyIdx) {
+                    cell.classList.add('keyword');
+                    cell.dataset.isKey = "true";
+                    // Special rule for Row 4 (visual position index 3)
+                    if (visualIdx === 3) {
+                        cell.classList.add('hidden-key');
+                        cell.id = `special-key`;
+                    }
+                }
+                cell.id = `cell-${q.id}-${i}`;
+                lettersDiv.appendChild(cell);
+            }
+            
+            row.appendChild(btn);
+            row.appendChild(lettersDiv);
+            grid.appendChild(row);
+        });
+    }
+
+    function openModal(id) {
+        const q = questions.find(item => item.id === id);
+        currentQuestionIndex = id;
+        document.getElementById('modal-q-label').innerText = `Câu ${id}`;
+        document.getElementById('modal-q-text').innerText = q.q;
+        document.getElementById('answer-input').value = "";
+        document.getElementById('q-modal').style.display = 'flex';
+        document.getElementById('answer-input').focus();
+    }
+
+    function submitAnswer() {
+        const q = questions.find(item => item.id === currentQuestionIndex);
+        const input = document.getElementById('answer-input').value.trim().toLowerCase();
+        const modal = document.getElementById('q-modal');
+
+        if (input === q.a) {
+            speakVietnamese("Chính xác! Bạn giỏi quá");
+            revealRow(q);
+            modal.style.display = 'none';
+	    
+
+        } else {
+            speakVietnamese("Sai rồi, bạn cố gắng lên nào");
+            playTeTe();
+            alert("Bạn sai rồi! Cố gắng lên");
+            modal.style.display = 'none';
+        }
+    }
+
+    function revealRow(q) {
+        const isSpecialHiddenRow = document.querySelector(`#row-${q.id} .hidden-key`);
+        for (let i = 0; i < q.a.length; i++) {
+            const cell = document.getElementById(`cell-${q.id}-${i}`);
+            if (cell.classList.contains('hidden-key')) {
+                cell.innerText = "?";
+            } else {
+                cell.innerText = q.a[i];
+            }
+            cell.style.transform = "rotateY(360deg)";
+        }
+        solvedQuestions.add(q.id);
+    }
+
+    function openKeywordModal() {
+        const guess = prompt("NHẬP TỪ KHÓA CỦA Ô CHỮ (6 CHỮ CÁI):");
+        if (!guess) return;
+        
+        if (guess.toLowerCase() === "alkyne") {
+            startConfetti();
+            // Reveal everything
+            document.querySelectorAll('.cell.keyword').forEach(c => {
+                // Find which question this cell belongs to
+                const parts = c.id.split('-');
+                const qId = parseInt(parts[1]);
+                const charIdx = parseInt(parts[2]);
+                const q = questions.find(item => item.id === qId);
+                c.innerText = q.a[charIdx];
+                c.style.background = "#00ff00";
+            });
+            setTimeout(() => alert("CHÚC MỪNG! BẠN ĐÃ GIẢI MÃ THÀNH CÔNG!"), 500);
+        } else {
+            alert("Bạn sai rồi! Cố gắng lên nào");
+        }
+    }
+
+    // Basic Confetti Effect
+    function startConfetti() {
+        const canvas = document.getElementById('confetti');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        let particles = [];
+        for(let i=0; i<150; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                r: Math.random() * 6 + 4,
+                d: Math.random() * 10,
+                color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+                tilt: Math.random() * 10 - 10
+            });
+        }
+        function draw() {
+            ctx.clearRect(0,0, canvas.width, canvas.height);
+            particles.forEach((p, i) => {
+                ctx.beginPath();
+                ctx.lineWidth = p.r;
+                ctx.strokeStyle = p.color;
+                ctx.moveTo(p.x + p.tilt + p.r/2, p.y);
+                ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r/2);
+                ctx.stroke();
+                p.y += Math.cos(p.d) + 1 + p.r/2;
+                p.tilt += Math.sin(p.d) * 0.1;
+                if(p.y > canvas.height) {
+                    particles[i] = { ...p, y: -20, x: Math.random() * canvas.width };
+                }
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+    }
+
+    // Close modal on outside click
+    window.onclick = (event) => {
+        const modal = document.getElementById('q-modal');
+        if (event.target == modal) modal.style.display = "none";
+    }
+// ===== TTS: nạp giọng Việt cho chắc =====
+let VI_VOICE = null;
+
+function loadVietnameseVoice() {
+  const vs = speechSynthesis.getVoices();
+  if (!vs || !vs.length) return;
+
+  // Ưu tiên vi-VN trước
+  VI_VOICE = vs.find(v => v.lang === 'vi-VN')
+          || vs.find(v => v.lang && v.lang.toLowerCase().startsWith('vi'))
+          || vs.find(v => v.name && v.name.toLowerCase().includes('vietnam'))
+          || null;
+}
+
+// Nhiều máy chỉ có voices sau khi event này bắn
+speechSynthesis.onvoiceschanged = () => loadVietnameseVoice();
+loadVietnameseVoice();
+
+function speakVietnamese(text) {
+  if (!('speechSynthesis' in window)) return;
+
+  // đảm bảo đã có voice
+  if (!VI_VOICE) loadVietnameseVoice();
+
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'vi-VN';
+  u.rate = 0.85;   // chậm hơn chút cho rõ tiếng Việt
+  u.pitch = 1.0;
+  u.volume = 1.0;
+
+  if (VI_VOICE) u.voice = VI_VOICE;
+
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+    // Initialize
+    initGame();
+</script>
+
+</body>
+</html>
